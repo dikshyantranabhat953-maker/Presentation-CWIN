@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Hotlines to Digital Platforms — Dikshyant Ranabhat</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --teal:#0ef2d4;--gold:#f5a623;--coral:#ff6347;--blue:#4f9eff;--purple:#b56cff;
+  --navy:#020c18;--navy2:#071525;--navy3:#0a1e30;
+  --white:#ffffff;--off:#c8dde8;--muted:#4a6a82;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--navy);
+  font-family:'Space Grotesk',sans-serif;cursor:none;user-select:none}
+
+#cur{position:fixed;width:10px;height:10px;background:var(--teal);border-radius:50%;
+  pointer-events:none;z-index:9999;transform:translate(-50%,-50%);
+  mix-blend-mode:screen;transition:width .2s,height .2s,border-radius .2s}
+#cur-ring{position:fixed;width:40px;height:40px;border:1.5px solid rgba(14,242,212,.5);
+  border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);
+  transition:left .12s ease,top .12s ease,transform .2s}
+
+#c1,#c2{position:fixed;inset:0;pointer-events:none}
+#c1{z-index:0}#c2{z-index:1;mix-blend-mode:screen}
+
+#noise{position:fixed;inset:0;z-index:2;opacity:.035;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#vig{position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 50%,rgba(2,12,24,.75) 100%)}
+
+.deck{position:fixed;inset:0;z-index:10}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;opacity:0;pointer-events:none;will-change:transform,opacity}
+.slide.active{opacity:1;pointer-events:all}
+
+@keyframes sIn{from{opacity:0;transform:translateY(55px) scale(.96) rotateX(5deg)}to{opacity:1;transform:none}}
+@keyframes sOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-40px) scale(1.03) rotateX(-3deg)}}
+.s-enter{animation:sIn .75s cubic-bezier(.16,1,.3,1) both}
+.s-exit{animation:sOut .4s ease-in both}
+
+.grid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(14,242,212,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(14,242,212,.018) 1px,transparent 1px);
+  background-size:64px 64px}
+
+.corners::before,.corners::after{content:'';position:absolute;width:28px;height:28px;
+  border-color:rgba(14,242,212,.22);border-style:solid;pointer-events:none;z-index:6}
+.corners::before{top:22px;left:22px;border-width:1.5px 0 0 1.5px}
+.corners::after{bottom:22px;right:22px;border-width:0 1.5px 1.5px 0}
+
+#prog{position:fixed;top:0;left:0;height:2px;z-index:200;
+  background:linear-gradient(90deg,var(--teal),var(--gold),var(--coral),var(--purple));
+  transition:width .5s cubic-bezier(.4,0,.2,1);box-shadow:0 0 14px var(--teal)}
+#sc{position:fixed;top:26px;right:30px;z-index:100;
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  color:rgba(255,255,255,.2);letter-spacing:.1em}
+#dots{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
+  display:flex;gap:7px;z-index:100;align-items:center}
+.dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);
+  cursor:pointer;transition:all .35s;border:none;padding:0}
+.dot.on{width:22px;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+#prev,#next{position:fixed;top:50%;z-index:100;transform:translateY(-50%);
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  color:rgba(255,255,255,.35);width:42px;height:42px;border-radius:50%;
+  cursor:pointer;font-size:1rem;transition:all .2s;display:flex;align-items:center;justify-content:center}
+#prev{left:18px}#next{right:18px}
+#prev:hover,#next:hover{background:rgba(14,242,212,.1);border-color:rgba(14,242,212,.3);
+  color:var(--teal);box-shadow:0 0 20px rgba(14,242,212,.12)}
+
+.w{width:100%;max-width:1160px;padding:0 3.5rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;padding:.26rem .88rem;
+  border:1px solid rgba(14,242,212,.25);border-radius:20px;font-size:.67rem;
+  letter-spacing:.15em;color:var(--teal);font-family:'JetBrains Mono',monospace;
+  background:rgba(14,242,212,.04);margin-bottom:.95rem}
+.chip.gold{border-color:rgba(245,166,35,.3);color:var(--gold);background:rgba(245,166,35,.04)}
+.chip.coral{border-color:rgba(255,99,71,.3);color:var(--coral);background:rgba(255,99,71,.04)}
+.chip.purple{border-color:rgba(181,108,255,.3);color:var(--purple);background:rgba(181,108,255,.04)}
+
+.hero{font-family:'Bebas Neue',sans-serif;line-height:.9;letter-spacing:.02em;color:#fff}
+.mono{font-family:'JetBrains Mono',monospace}
+
+.orb{position:absolute;border-radius:50%;filter:blur(100px);pointer-events:none;animation:of 12s ease-in-out infinite}
+@keyframes of{0%,100%{transform:translate(0,0)}33%{transform:translate(28px,-38px)}66%{transform:translate(-22px,28px)}}
+
+.card{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;padding:1.35rem;position:relative;overflow:hidden;transition:all .3s}
+.card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.025),transparent);pointer-events:none}
+.card:hover{transform:translateY(-5px) scale(1.01);border-color:rgba(14,242,212,.2);
+  background:rgba(14,242,212,.04);box-shadow:0 20px 60px rgba(14,242,212,.07)}
+.card.g:hover{border-color:rgba(245,166,35,.2);background:rgba(245,166,35,.04);box-shadow:0 20px 60px rgba(245,166,35,.07)}
+.card.c:hover{border-color:rgba(255,99,71,.2);background:rgba(255,99,71,.04);box-shadow:0 20px 60px rgba(255,99,71,.07)}
+.card.b:hover{border-color:rgba(79,158,255,.2);background:rgba(79,158,255,.04)}
+.card.p:hover{border-color:rgba(181,108,255,.2);background:rgba(181,108,255,.04)}
+
+.ico{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;margin-bottom:.8rem;flex-shrink:0}
+.ico-t{background:rgba(14,242,212,.1);border:1px solid rgba(14,242,212,.2)}
+.ico-g{background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.2)}
+.ico-c{background:rgba(255,99,71,.1);border:1px solid rgba(255,99,71,.2)}
+.ico-b{background:rgba(79,158,255,.1);border:1px solid rgba(79,158,255,.2)}
+.ico-p{background:rgba(181,108,255,.1);border:1px solid rgba(181,108,255,.2)}
+
+.qbar{border-left:2.5px solid var(--teal);padding:.55rem 1.1rem;
+  font-style:italic;color:var(--off);font-size:.97rem;line-height:1.75}
+
+.bstat{font-family:'Bebas Neue',sans-serif;font-size:5.5rem;line-height:1;
+  color:var(--teal);display:block;animation:neonP 3s ease-in-out infinite}
+.bstat.g{color:var(--gold);animation:neonG 3s 1s ease-in-out infinite}
+.bstat.c{color:var(--coral);animation:neonC 3s 2s ease-in-out infinite}
+.bstat.p{color:var(--purple);animation:neonPu 3s 1.5s ease-in-out infinite}
+
+@keyframes neonP{0%,100%{text-shadow:0 0 20px rgba(14,242,212,.4),0 0 40px rgba(14,242,212,.2)}50%{text-shadow:0 0 35px rgba(14,242,212,.85),0 0 70px rgba(14,242,212,.45)}}
+@keyframes neonG{0%,100%{text-shadow:0 0 20px rgba(245,166,35,.4)}50%{text-shadow:0 0 35px rgba(245,166,35,.85),0 0 70px rgba(245,166,35,.35)}}
+@keyframes neonC{0%,100%{text-shadow:0 0 20px rgba(255,99,71,.4)}50%{text-shadow:0 0 35px rgba(255,99,71,.85),0 0 70px rgba(255,99,71,.35)}}
+@keyframes neonPu{0%,100%{text-shadow:0 0 20px rgba(181,108,255,.4)}50%{text-shadow:0 0 35px rgba(181,108,255,.85),0 0 70px rgba(181,108,255,.35)}}
+
+.pr{position:absolute;inset:-10px;border-radius:50%;border:1.5px solid var(--teal);
+  animation:pring 2.5s ease-out infinite;pointer-events:none}
+.pr2{animation-delay:.85s}
+@keyframes pring{0%{transform:scale(1);opacity:.5}100%{transform:scale(2.1);opacity:0}}
+
+@keyframes fup{from{opacity:0;transform:translateY(38px)}to{opacity:1;transform:none}}
+@keyframes fleft{from{opacity:0;transform:translateX(-38px)}to{opacity:1;transform:none}}
+@keyframes fright{from{opacity:0;transform:translateX(38px)}to{opacity:1;transform:none}}
+@keyframes fspin{from{opacity:0;transform:scale(.5) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes countUp{from{opacity:0;transform:scale(.25)}to{opacity:1;transform:scale(1)}}
+
+.f0{animation:fup .7s .05s cubic-bezier(.16,1,.3,1) both}
+.f1{animation:fup .7s .17s cubic-bezier(.16,1,.3,1) both}
+.f2{animation:fup .7s .29s cubic-bezier(.16,1,.3,1) both}
+.f3{animation:fup .7s .41s cubic-bezier(.16,1,.3,1) both}
+.f4{animation:fup .7s .53s cubic-bezier(.16,1,.3,1) both}
+.f5{animation:fup .7s .65s cubic-bezier(.16,1,.3,1) both}
+.f6{animation:fup .7s .77s cubic-bezier(.16,1,.3,1) both}
+.f7{animation:fup .7s .89s cubic-bezier(.16,1,.3,1) both}
+.fl0{animation:fleft .7s .1s cubic-bezier(.16,1,.3,1) both}
+.fl1{animation:fleft .7s .24s cubic-bezier(.16,1,.3,1) both}
+.fl2{animation:fleft .7s .38s cubic-bezier(.16,1,.3,1) both}
+.fl3{animation:fleft .7s .52s cubic-bezier(.16,1,.3,1) both}
+.fs0{animation:fspin .8s .1s cubic-bezier(.34,1.56,.64,1) both}
+.fs1{animation:fspin .8s .3s cubic-bezier(.34,1.56,.64,1) both}
+.fs2{animation:fspin .8s .5s cubic-bezier(.34,1.56,.64,1) both}
+.fs3{animation:fspin .8s .7s cubic-bezier(.34,1.56,.64,1) both}
+.cu0{animation:countUp .9s .15s cubic-bezier(.34,1.56,.64,1) both}
+.cu1{animation:countUp .9s .4s cubic-bezier(.34,1.56,.64,1) both}
+.cu2{animation:countUp .9s .65s cubic-bezier(.34,1.56,.64,1) both}
+.cu3{animation:countUp .9s .9s cubic-bezier(.34,1.56,.64,1) both}
+
+@keyframes glitch{
+  0%,88%,100%{text-shadow:none;transform:none}
+  90%{text-shadow:-4px 0 var(--coral),4px 0 var(--teal);transform:skewX(-1.5deg)}
+  92%{clip-path:polygon(0 20%,100% 20%,100% 40%,0 40%);transform:translateX(4px)}
+  94%{clip-path:none;text-shadow:4px 0 var(--coral),-4px 0 var(--teal);transform:skewX(1deg)}
+  96%{text-shadow:none;transform:none}
+}
+.glitch{animation:glitch 7s 2s ease-in-out infinite}
+
+.scan{position:absolute;left:0;right:0;height:1.5px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(14,242,212,.3),transparent);
+  animation:scan 5s linear infinite}
+@keyframes scan{from{top:-2px}to{top:100%}}
+
+.node{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1.25rem;
+  flex-shrink:0;z-index:2}
+
+.fb{position:absolute;bottom:0;left:0;right:0;height:2.5px;
+  background:linear-gradient(90deg,var(--teal),var(--gold),var(--coral),var(--purple),var(--blue))}
+
+.badge{display:inline-block;padding:.19rem .62rem;border-radius:.45rem;
+  font-size:.67rem;font-family:'JetBrains Mono',monospace;letter-spacing:.04em}
+.bt{background:rgba(14,242,212,.12);color:var(--teal)}
+.bg{background:rgba(245,166,35,.12);color:var(--gold)}
+.bc{background:rgba(255,99,71,.12);color:var(--coral)}
+.bb{background:rgba(79,158,255,.12);color:var(--blue)}
+.bp{background:rgba(181,108,255,.12);color:var(--purple)}
+.bw{background:rgba(255,255,255,.07);color:rgba(255,255,255,.4)}
+
+.x-mark{position:relative;display:inline-block}
+.x-mark::before,.x-mark::after{content:'';position:absolute;background:var(--coral);
+  border-radius:2px;width:115%;height:3.5px;left:-7.5%;top:48%;transform-origin:center}
+.x-mark::before{transform:rotate(30deg)}
+.x-mark::after{transform:rotate(-30deg)}
+
+.gline{height:1px;background:linear-gradient(90deg,transparent,rgba(14,242,212,.3),transparent);margin:1.1rem 0}
+
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker-wrap{overflow:hidden;white-space:nowrap;position:absolute;bottom:50px;
+  left:0;right:0;opacity:.18;pointer-events:none}
+.ticker{display:inline-block;animation:ticker 32s linear infinite;
+  font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.12em;color:var(--teal)}
+
+.arrow-conn{color:rgba(255,255,255,.15);font-size:1.3rem;align-self:center;flex-shrink:0;
+  animation:arrowP 2s ease-in-out infinite}
+@keyframes arrowP{0%,100%{opacity:.15;transform:translateX(0)}50%{opacity:.4;transform:translateX(4px)}}
+
+/* Nepal map SVG pulse */
+@keyframes mapPulse{0%,100%{opacity:.6;filter:drop-shadow(0 0 8px rgba(14,242,212,.4))}
+  50%{opacity:1;filter:drop-shadow(0 0 20px rgba(14,242,212,.8))}}
+.map-svg{animation:mapPulse 3s ease-in-out infinite}
+
+/* Data flow animation */
+@keyframes flowDot{0%{transform:translateX(-20px);opacity:0}
+  20%{opacity:1}80%{opacity:1}100%{transform:translateX(calc(100vw + 20px));opacity:0}}
+.flow-dot{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--teal);
+  animation:flowDot 3s ease-in-out infinite}
+
+/* Highlight bar */
+.hl{display:inline;background:linear-gradient(transparent 60%,rgba(14,242,212,.2) 60%)}
+.hl-g{display:inline;background:linear-gradient(transparent 60%,rgba(245,166,35,.2) 60%)}
+
+/* Big quote */
+.big-q{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.5rem,3vw,2.5rem);
+  color:rgba(255,255,255,.08);position:absolute;top:20px;left:30px;line-height:1;pointer-events:none}
+
+/* Divider */
+.div-line{height:1px;background:rgba(255,255,255,.06);margin:.8rem 0}
+</style>
+</head>
+<body>
+<canvas id="c1"></canvas>
+<canvas id="c2"></canvas>
+<div id="noise"></div>
+<div id="vig"></div>
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div id="prog"></div>
+<div id="sc">01 / 11</div>
+<button id="prev">‹</button>
+<button id="next">›</button>
+<div id="dots"></div>
+
+<div class="deck">
+
+<!-- ══════════ S0 — CINEMATIC TITLE ══════════ -->
+<div class="slide active corners" id="s0">
+  <div class="orb" style="width:600px;height:600px;background:radial-gradient(circle,rgba(14,242,212,.1),transparent 70%);top:-150px;right:-100px"></div>
+  <div class="orb" style="width:380px;height:380px;background:radial-gradient(circle,rgba(245,166,35,.07),transparent 70%);bottom:-80px;left:-60px;animation-delay:-4s"></div>
+  <div class="grid"></div>
+  <div class="scan"></div>
+  <div style="text-align:center;z-index:5;padding:2rem;max-width:1000px">
+    <div class="chip f0">◈ CHILD-LED PROPOSAL · SCROL 2.0 · CWIN-NEPAL · ALL NEPAL</div>
+    <div class="f1 glitch" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(3.5rem,9vw,8.5rem);line-height:.88;letter-spacing:.02em;color:#fff;margin-bottom:.3rem">
+      FROM HOTLINES<br>
+      <span style="color:var(--teal);animation:neonP 3s ease-in-out infinite;display:block">TO DIGITAL</span>
+      <span style="color:var(--gold);animation:neonG 3s 1s ease-in-out infinite;display:block">PLATFORMS</span>
+    </div>
+    <p class="f2" style="color:var(--muted);font-size:1.05rem;max-width:540px;margin:.8rem auto 0;line-height:1.7">A proposal to build modern, child-safe digital infrastructure<br>for human rights reporting across all of Nepal</p>
+    <div class="f3" style="height:1px;background:linear-gradient(90deg,transparent,rgba(14,242,212,.5),rgba(245,166,35,.5),transparent);margin:1.8rem auto;max-width:420px"></div>
+    <div class="f4" style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+      <span class="badge bt">🌐 Website</span>
+      <span class="badge bg">💬 WhatsApp Bot</span>
+      <span class="badge bc">📱 Mobile App</span>
+      <span class="badge bb">🔗 NHRC Pipeline</span>
+      <span class="badge bp">🗻 Terai to Himalayas</span>
+    </div>
+    <p class="f5 mono" style="color:rgba(255,255,255,.12);font-size:.65rem;margin-top:2.5rem;letter-spacing:.14em">UPR · CRC CONCLUDING OBSERVATIONS · TERRE DES HOMMES NETHERLANDS</p>
+  </div>
+  <div class="ticker-wrap"><span class="ticker">FROM HOTLINES TO DIGITAL PLATFORMS &nbsp;·&nbsp; CHILD-LED RECOMMENDATION &nbsp;·&nbsp; ALL NEPAL — TERAI TO HIMALAYAS &nbsp;·&nbsp; SCROL 2.0 &nbsp;·&nbsp; CWIN-NEPAL &nbsp;·&nbsp; TERRE DES HOMMES &nbsp;·&nbsp; UPR &nbsp;·&nbsp; CRC CONCLUDING OBSERVATIONS &nbsp;·&nbsp; FROM HOTLINES TO DIGITAL PLATFORMS &nbsp;·&nbsp; CHILD-LED RECOMMENDATION &nbsp;·&nbsp; ALL NEPAL — TERAI TO HIMALAYAS &nbsp;·&nbsp; SCROL 2.0 &nbsp;·&nbsp; CWIN-NEPAL &nbsp;·&nbsp; TERRE DES HOMMES &nbsp;·&nbsp; UPR &nbsp;·&nbsp; CRC CONCLUDING OBSERVATIONS &nbsp;·&nbsp;</span></div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S1 — PROGRAMME CONTEXT ══════════ -->
+<div class="slide corners" id="s1">
+  <div class="orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(14,242,212,.07),transparent 70%);top:-100px;right:-100px;animation-delay:-2s"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip f0">01 · CONTEXT</div>
+    <h2 class="hero f1" style="font-size:clamp(2.5rem,5vw,4rem);margin-bottom:.3rem">About This Programme</h2>
+    <p class="f2" style="color:var(--muted);max-width:700px;margin-bottom:1.8rem;line-height:1.7">CWIN-Nepal implements SCROL 2.0 with Terre des Hommes Netherlands — a programme preventing Online Child Sexual Exploitation and amplifying children's voices in human rights processes <span class="hl">across all of Nepal.</span></p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;margin-bottom:1.4rem">
+      <div class="card f3">
+        <div class="ico ico-t">🛡️</div>
+        <div style="color:var(--teal);font-weight:600;margin-bottom:.35rem">SCROL 2.0</div>
+        <div style="color:var(--muted);font-size:.87rem;line-height:1.6">Preventing & responding to OCSE through participatory, inclusive approaches. Promotes safer digital environments for children and families.</div>
+      </div>
+      <div class="card g f4">
+        <div class="ico ico-g">👦</div>
+        <div style="color:var(--gold);font-weight:600;margin-bottom:.35rem">Child Participation</div>
+        <div style="color:var(--muted);font-size:.87rem;line-height:1.6">Strengthening children's voices in UPR and CRC Concluding Observations — from local communities to the UN in Geneva.</div>
+      </div>
+      <div class="card c f5">
+        <div class="ico ico-c">🤝</div>
+        <div style="color:var(--coral);font-weight:600;margin-bottom:.35rem">30 Participants Today</div>
+        <div style="color:var(--muted);font-size:.87rem;line-height:1.6">MoWCSC, NHRC, NCRC, PMO (govt) + 9 CSOs including Child Nepal, INSEC, CZOP, CELLRD, WYESHR, CWIN + Child Club members.</div>
+      </div>
+    </div>
+    <div class="qbar f6">"Children have the right to participate in decision-making processes that affect their lives, including national and international human rights monitoring mechanisms such as the UPR and the Concluding Observations of the UN Committee on the Rights of the Child."
+      <span style="display:block;margin-top:.35rem;font-size:.78rem;color:var(--muted);font-style:normal">— Concept Note, CWIN-Nepal 2026</span>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S2 — THE PROBLEM ══════════ -->
+<div class="slide corners" id="s2">
+  <div class="orb" style="width:700px;height:700px;background:radial-gradient(circle,rgba(255,99,71,.08),transparent 70%);top:50%;left:50%;transform:translate(-15%,-50%);animation-delay:-3s"></div>
+  <div class="grid"></div>
+  <div class="scan" style="background:linear-gradient(90deg,transparent,rgba(255,99,71,.22),transparent)"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip coral f0">02 · THE PROBLEM</div>
+    <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:3.5rem;align-items:center">
+      <div>
+        <div class="f1" style="font-size:5.5rem;display:block;margin-bottom:1rem;line-height:1;width:fit-content"><span class="x-mark">📞</span></div>
+        <h2 class="hero f2" style="font-size:clamp(2.8rem,4vw,3.8rem);line-height:.92">HOTLINES<br><span style="color:var(--coral)">ARE</span><br>OBSOLETE</h2>
+        <p class="f3" style="color:var(--muted);margin-top:.8rem;line-height:1.65;font-size:.9rem">Built for a generation that used landlines. Today's children across Nepal — from Terai to Himalayas — live digitally. Our protection systems must too.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.7rem">
+        <div class="card c fl0" style="display:flex;gap:.9rem;align-items:flex-start;padding:.95rem 1.1rem">
+          <span style="color:var(--coral);font-size:1.3rem;flex-shrink:0;margin-top:.05rem">✗</span>
+          <div><div style="color:#fff;font-weight:600;margin-bottom:.22rem;font-size:.92rem">No digital reporting channel exists — anywhere in Nepal</div><div style="color:var(--muted);font-size:.82rem;line-height:1.55">Children from Kanchanpur to Taplejung have nowhere safe online to report OCSE or share experiences</div></div>
+        </div>
+        <div class="card c fl1" style="display:flex;gap:.9rem;align-items:flex-start;padding:.95rem 1.1rem">
+          <span style="color:var(--coral);font-size:1.3rem;flex-shrink:0;margin-top:.05rem">✗</span>
+          <div><div style="color:#fff;font-weight:600;margin-bottom:.22rem;font-size:.92rem">Lived experiences are never captured or collected</div><div style="color:var(--muted);font-size:.82rem;line-height:1.55">Without structured systems, children's inputs are lost — never entering UPR or CRC submissions</div></div>
+        </div>
+        <div class="card c fl2" style="display:flex;gap:.9rem;align-items:flex-start;padding:.95rem 1.1rem">
+          <span style="color:var(--coral);font-size:1.3rem;flex-shrink:0;margin-top:.05rem">✗</span>
+          <div><div style="color:#fff;font-weight:600;margin-bottom:.22rem;font-size:.92rem">Remote hill & mountain children have zero access</div><div style="color:var(--muted);font-size:.82rem;line-height:1.55">Services exist only in major cities — millions of children in remote Nepal are completely excluded</div></div>
+        </div>
+        <div class="card c fl3" style="display:flex;gap:.9rem;align-items:flex-start;padding:.95rem 1.1rem">
+          <span style="color:var(--coral);font-size:1.3rem;flex-shrink:0;margin-top:.05rem">✗</span>
+          <div><div style="color:#fff;font-weight:600;margin-bottom:.22rem;font-size:.92rem">No evidence base for annual human rights reports</div><div style="color:var(--muted);font-size:.82rem;line-height:1.55">Reports are written by adults about children — not built from children's own documented experiences</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S3 — THE PROPOSAL (4 channels) ══════════ -->
+<div class="slide corners" id="s3">
+  <div class="orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(14,242,212,.07),transparent 70%);top:-120px;left:-80px;animation-delay:-1s"></div>
+  <div class="orb" style="width:380px;height:380px;background:radial-gradient(circle,rgba(79,158,255,.06),transparent 70%);bottom:-70px;right:-70px;animation-delay:-6s"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip f0">03 · THE PROPOSAL — WHAT WE WANT BUILT</div>
+    <h2 class="hero f1" style="font-size:clamp(2.5rem,5vw,3.8rem);margin-bottom:.2rem">We Propose Building</h2>
+    <p class="f2 mono" style="color:var(--teal);font-size:.82rem;letter-spacing:.06em;margin-bottom:1.6rem">ONE PLATFORM · FOUR CHANNELS · TERAI TO HIMALAYAS — ALL NEPAL</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem">
+      <div class="card f3" style="text-align:center">
+        <div class="ico ico-t" style="margin:0 auto .7rem">🌐</div>
+        <div class="badge bt" style="margin-bottom:.5rem;display:block">CHANNEL 01</div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.4rem;font-size:.93rem">Child-Safe Website</div>
+        <div style="color:var(--muted);font-size:.79rem;line-height:1.6;margin-bottom:.65rem">A national portal where children anonymously report OCSE, document lived experiences, and access rights info — fully in Nepali and local languages</div>
+        <div class="mono" style="font-size:.64rem;color:rgba(14,242,212,.4)">childvoicenepal.gov.np</div>
+      </div>
+      <div class="card g f4" style="text-align:center">
+        <div class="ico ico-g" style="margin:0 auto .7rem">💬</div>
+        <div class="badge bg" style="margin-bottom:.5rem;display:block">CHANNEL 02</div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.4rem;font-size:.93rem">WhatsApp / Viber Bot</div>
+        <div style="color:var(--muted);font-size:.79rem;line-height:1.6;margin-bottom:.65rem">Guided chatbot on apps children already use. Works on any basic smartphone — accessible across all 7 provinces including rural areas</div>
+        <div class="mono" style="font-size:.64rem;color:rgba(245,166,35,.4)">No browser needed</div>
+      </div>
+      <div class="card c f5" style="text-align:center">
+        <div class="ico ico-c" style="margin:0 auto .7rem">📱</div>
+        <div class="badge bc" style="margin-bottom:.5rem;display:block">CHANNEL 03</div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.4rem;font-size:.93rem">Mobile App + Offline</div>
+        <div style="color:var(--muted);font-size:.79rem;line-height:1.6;margin-bottom:.65rem">Children in mountains, hills and remote Terai document experiences offline. Syncs when connectivity returns — no voice left behind</div>
+        <div class="mono" style="font-size:.64rem;color:rgba(255,99,71,.4)">Works without internet</div>
+      </div>
+      <div class="card b f6" style="text-align:center">
+        <div class="ico ico-b" style="margin:0 auto .7rem">🔗</div>
+        <div class="badge bb" style="margin-bottom:.5rem;display:block">CHANNEL 04</div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.4rem;font-size:.93rem">NHRC Integration</div>
+        <div style="color:var(--muted);font-size:.79rem;line-height:1.6;margin-bottom:.65rem">Reports feed directly into NHRC & MoWCSC formal pipelines — children's inputs automatically enter UPR and CRC Concluding Observation submissions</div>
+        <div class="mono" style="font-size:.64rem;color:rgba(79,158,255,.4)">Formal submission pipeline</div>
+      </div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S4 — WHY EXPERIENCE IS EVERYTHING ══════════ -->
+<div class="slide corners" id="s4">
+  <div class="orb" style="width:600px;height:600px;background:radial-gradient(circle,rgba(181,108,255,.08),transparent 70%);top:50%;right:-100px;transform:translateY(-50%);animation-delay:-3s"></div>
+  <div class="orb" style="width:400px;height:400px;background:radial-gradient(circle,rgba(14,242,212,.06),transparent 70%);bottom:-80px;left:-60px;animation-delay:-7s"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip purple f0">04 · THE CORE ARGUMENT</div>
+    <h2 class="hero f1" style="font-size:clamp(2.5rem,5vw,4rem);margin-bottom:.3rem">
+      Experience Is The <span style="color:var(--purple)">Best Evidence</span>
+    </h2>
+    <p class="f2" style="color:var(--muted);max-width:750px;margin-bottom:1.8rem;line-height:1.75;font-size:.97rem">
+      Right now, human rights reports about children in Nepal are written <span class="hl">by adults, about children</span> — based on surveys, statistics, and secondhand accounts. But the most powerful, credible, and irreplaceable input for any UPR or CRC submission is a child's own lived experience, told in their own words.
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem">
+      <div>
+        <div class="card p f3" style="border-color:rgba(181,108,255,.15);margin-bottom:1rem">
+          <div style="color:var(--purple);font-weight:600;margin-bottom:.5rem;font-size:.95rem">📖 What lived experience actually means</div>
+          <div style="color:var(--muted);font-size:.88rem;line-height:1.7">A child from Bajura describing how online harassment affected their schooling. A girl from Sarlahi documenting how they were pressured online. A boy from Mustang sharing how digital isolation affects mental health. These are not statistics — they are <span class="hl-g">proof.</span></div>
+        </div>
+        <div class="card p f4" style="border-color:rgba(181,108,255,.15)">
+          <div style="color:var(--purple);font-weight:600;margin-bottom:.5rem;font-size:.95rem">💡 Why it beats any other data source</div>
+          <div style="color:var(--muted);font-size:.88rem;line-height:1.7">UN treaty bodies explicitly ask for children's own voices. The CRC Committee has stated that <span class="hl">children's direct testimony carries unique weight</span> that surveys and government data simply cannot replace. Geneva listens when children speak.</div>
+        </div>
+      </div>
+      <div>
+        <div class="card f3" style="border-color:rgba(181,108,255,.12);height:100%;display:flex;flex-direction:column;justify-content:space-between">
+          <div style="color:var(--purple);font-weight:600;margin-bottom:.8rem;font-size:.95rem">🔁 The reporting cycle this platform enables</div>
+          <div style="display:flex;flex-direction:column;gap:.7rem">
+            <div style="display:flex;align-items:flex-start;gap:.7rem">
+              <span style="background:rgba(181,108,255,.15);color:var(--purple);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">1</span>
+              <div style="color:var(--off);font-size:.87rem;line-height:1.55"><strong style="color:#fff">Children report</strong> their experiences throughout the year — not just at one workshop</div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:.7rem">
+              <span style="background:rgba(181,108,255,.15);color:var(--purple);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">2</span>
+              <div style="color:var(--off);font-size:.87rem;line-height:1.55"><strong style="color:#fff">Platform collects & structures</strong> the data — themes, patterns, locations, trends automatically</div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:.7rem">
+              <span style="background:rgba(14,242,212,.12);color:var(--teal);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">3</span>
+              <div style="color:var(--off);font-size:.87rem;line-height:1.55"><strong style="color:#fff">End of year:</strong> CWIN & CSOs use the data to write the strongest possible UPR/CRC report — with real evidence from real children</div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:.7rem">
+              <span style="background:rgba(245,166,35,.12);color:var(--gold);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">4</span>
+              <div style="color:var(--off);font-size:.87rem;line-height:1.55"><strong style="color:#fff">Next cycle begins:</strong> more children, more provinces, richer data — the report gets stronger every year</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S5 — DATA TO REPORT PIPELINE ══════════ -->
+<div class="slide corners" id="s5">
+  <div class="orb" style="width:550px;height:550px;background:radial-gradient(circle,rgba(14,242,212,.07),transparent 70%);top:-100px;left:-80px;animation-delay:-2s"></div>
+  <div class="orb" style="width:400px;height:400px;background:radial-gradient(circle,rgba(245,166,35,.06),transparent 70%);bottom:-80px;right:-60px;animation-delay:-5s"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip f0">05 · FROM DATA TO REPORT — HOW IT WORKS YEAR-ROUND</div>
+    <h2 class="hero f1" style="font-size:clamp(2rem,4vw,3.2rem);margin-bottom:.3rem">Continuous Data Collection <span style="color:var(--teal)">→</span> Annual Report</h2>
+    <p class="f2" style="color:var(--muted);margin-bottom:1.6rem;font-size:.9rem;max-width:720px;line-height:1.65">This is not a one-time event. The platform runs 365 days a year — collecting, structuring, and building an evidence base that makes next year's UPR and CRC report <span class="hl">the most child-led report Nepal has ever produced.</span></p>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;margin-bottom:1.2rem">
+      <div class="card f3" style="text-align:center;padding:1rem .8rem">
+        <div style="font-size:1.6rem;margin-bottom:.5rem">📱</div>
+        <div class="badge bt" style="margin-bottom:.4rem;display:block;font-size:.6rem">JAN – DEC</div>
+        <div style="color:#fff;font-weight:600;font-size:.82rem;margin-bottom:.3rem">Year-Round Input</div>
+        <div style="color:var(--muted);font-size:.76rem;line-height:1.5">Children log experiences any time — not just at annual workshops</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:rgba(14,242,212,.3);animation:arrowP 2s ease-in-out infinite">→</div>
+      <div class="card f4" style="text-align:center;padding:1rem .8rem">
+        <div style="font-size:1.6rem;margin-bottom:.5rem">🗄️</div>
+        <div class="badge bp" style="margin-bottom:.4rem;display:block;font-size:.6rem">AUTO-TAGGED</div>
+        <div style="color:#fff;font-weight:600;font-size:.82rem;margin-bottom:.3rem">Smart Database</div>
+        <div style="color:var(--muted);font-size:.76rem;line-height:1.5">Theme, province, age, type of issue — all categorised automatically</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:rgba(14,242,212,.3);animation:arrowP 2s .3s ease-in-out infinite">→</div>
+      <div class="card f5" style="text-align:center;padding:1rem .8rem">
+        <div style="font-size:1.6rem;margin-bottom:.5rem">📊</div>
+        <div class="badge bg" style="margin-bottom:.4rem;display:block;font-size:.6rem">Q4 EACH YEAR</div>
+        <div style="color:#fff;font-weight:600;font-size:.82rem;margin-bottom:.3rem">Evidence Report</div>
+        <div style="color:var(--muted);font-size:.76rem;line-height:1.5">CWIN compiles data into structured UPR / CRC shadow report</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+      <div class="card g f5" style="border-color:rgba(245,166,35,.15)">
+        <div style="color:var(--gold);font-weight:600;margin-bottom:.4rem;font-size:.88rem">📍 Geographic tagging</div>
+        <div style="color:var(--muted);font-size:.82rem;line-height:1.6">Every report tagged by province, district, and rural/urban — the report can show <span class="hl-g">exactly where</span> children face what issues. Hill districts vs Terai vs mountain communities.</div>
+      </div>
+      <div class="card f5" style="border-color:rgba(14,242,212,.12)">
+        <div style="color:var(--teal);font-weight:600;margin-bottom:.4rem;font-size:.88rem">📈 Year-on-year trends</div>
+        <div style="color:var(--muted);font-size:.82rem;line-height:1.6">Second year of data shows: Is OCSE increasing? Are mental health reports rising? Are certain districts improving? Government cannot ignore trend data.</div>
+      </div>
+      <div class="card p f5" style="border-color:rgba(181,108,255,.12)">
+        <div style="color:var(--purple);font-weight:600;margin-bottom:.4rem;font-size:.88rem">🧒 In children's own words</div>
+        <div style="color:var(--muted);font-size:.82rem;line-height:1.6">Direct quotes from children — anonymised — included in submissions. UN treaty bodies have explicitly said this kind of testimony carries unique weight in their reviews.</div>
+      </div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S6 — NEPAL COVERAGE (All 7 Provinces) ══════════ -->
+<div class="slide corners" id="s6">
+  <div class="orb" style="width:700px;height:700px;background:radial-gradient(circle,rgba(14,242,212,.06),transparent 65%);top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip f0">06 · NATIONAL REACH — ALL 7 PROVINCES</div>
+    <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:3rem;align-items:center">
+      <div>
+        <h2 class="hero f1" style="font-size:clamp(2.5rem,5vw,4rem);margin-bottom:.4rem">Not Just One Province.<br><span style="color:var(--teal)">All Of Nepal.</span></h2>
+        <p class="f2" style="color:var(--muted);line-height:1.7;margin-bottom:1.4rem;font-size:.93rem">From the Terai plains bordering India to the high Himalayan communities bordering Tibet — every child in Nepal deserves access to safe reporting. This platform is built to reach <span class="hl">all 7 provinces, 77 districts.</span></p>
+        <div style="display:flex;flex-direction:column;gap:.65rem">
+          <div class="f3" style="display:flex;align-items:center;gap:.8rem">
+            <span style="font-size:1.2rem">🌾</span>
+            <div><span style="color:#fff;font-weight:600">Terai / Madhesh</span> <span style="color:var(--muted);font-size:.88rem">— Province 2 + Madhesh Province: plains, border communities, high OCSE vulnerability</span></div>
+          </div>
+          <div class="f4" style="display:flex;align-items:center;gap:.8rem">
+            <span style="font-size:1.2rem">🏘️</span>
+            <div><span style="color:#fff;font-weight:600">Hills / Mid-Hills</span> <span style="color:var(--muted);font-size:.88rem">— Bagmati, Gandaki, Lumbini: urban + semi-rural children, active child clubs</span></div>
+          </div>
+          <div class="f5" style="display:flex;align-items:center;gap:.8rem">
+            <span style="font-size:1.2rem">🗻</span>
+            <div><span style="color:#fff;font-weight:600">Himalaya / High Mountain</span> <span style="color:var(--muted);font-size:.88rem">— Karnali, Sudurpashchim: most isolated, offline mode essential, most underrepresented</span></div>
+          </div>
+        </div>
+        <div class="f6" style="margin-top:1.3rem;padding:1rem 1.2rem;background:rgba(14,242,212,.04);border:1px solid rgba(14,242,212,.15);border-radius:12px">
+          <div style="color:var(--teal);font-weight:600;margin-bottom:.3rem;font-size:.9rem">🎯 Key design principle</div>
+          <div style="color:var(--muted);font-size:.85rem;line-height:1.65">WhatsApp bot + offline mobile app are not afterthoughts — they are specifically designed for the <span class="hl">70% of Nepal's children</span> who live outside major cities. Every feature is built for connectivity-limited environments first.</div>
+        </div>
+      </div>
+      <div class="f3" style="display:flex;flex-direction:column;gap:.7rem">
+        <div style="text-align:center;margin-bottom:.5rem">
+          <span class="bstat" style="font-size:4rem">All 7</span>
+          <div style="color:var(--muted);font-size:.85rem;margin-top:.2rem">Provinces Covered</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+          <div class="card" style="padding:.8rem;border-color:rgba(14,242,212,.12)"><div style="color:var(--teal);font-size:.75rem;font-weight:600;margin-bottom:.2rem">Koshi</div><div style="color:var(--muted);font-size:.72rem">East Nepal, Terai–Hill</div></div>
+          <div class="card" style="padding:.8rem;border-color:rgba(245,166,35,.1)"><div style="color:var(--gold);font-size:.75rem;font-weight:600;margin-bottom:.2rem">Madhesh</div><div style="color:var(--muted);font-size:.72rem">Terai plains</div></div>
+          <div class="card" style="padding:.8rem;border-color:rgba(14,242,212,.12)"><div style="color:var(--teal);font-size:.75rem;font-weight:600;margin-bottom:.2rem">Bagmati</div><div style="color:var(--muted);font-size:.72rem">Kathmandu valley</div></div>
+          <div class="card" style="padding:.8rem;border-color:rgba(181,108,255,.1)"><div style="color:var(--purple);font-size:.75rem;font-weight:600;margin-bottom:.2rem">Gandaki</div><div style="color:var(--muted);font-size:.72rem">Pokhara & hills</div></div>
+          <div class="card" style="padding:.8rem;border-color:rgba(255,99,71,.1)"><div style="color:var(--coral);font-size:.75rem;font-weight:600;margin-bottom:.2rem">Lumbini</div><div style="color:var(--muted);font-size:.72rem">West Terai–Hill</div></div>
+          <div class="card" style="padding:.8rem;border-color:rgba(79,158,255,.1)"><div style="color:var(--blue);font-size:.75rem;font-weight:600;margin-bottom:.2rem">Karnali</div><div style="color:var(--muted);font-size:.72rem">Remote mountains</div></div>
+          <div class="card" style="padding:.8rem;border-color:rgba(245,166,35,.1);grid-column:1/-1"><div style="color:var(--gold);font-size:.75rem;font-weight:600;margin-bottom:.2rem">Sudurpashchim — Far West</div><div style="color:var(--muted);font-size:.72rem">Most isolated — offline mode critical</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S7 — HOW IT WOULD WORK (flow) ══════════ -->
+<div class="slide corners" id="s7">
+  <div class="orb" style="width:450px;height:450px;background:radial-gradient(circle,rgba(14,242,212,.07),transparent 70%);top:-80px;right:-60px;animation-delay:-2s"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip f0">07 · HOW IT WOULD WORK — THE FULL FLOW</div>
+    <h2 class="hero f1" style="font-size:clamp(2rem,4vw,3.2rem);margin-bottom:1.6rem">Child's Voice <span style="color:var(--teal)">→</span> Policy Change</h2>
+    <div style="display:flex;align-items:flex-start;gap:.45rem">
+      <div class="f2" style="flex:1;display:flex;flex-direction:column;align-items:center">
+        <div class="node" style="background:rgba(14,242,212,.12);border:2px solid var(--teal);color:var(--teal)">1</div>
+        <div style="width:1.5px;height:20px;background:linear-gradient(var(--teal),transparent);margin:.25rem 0"></div>
+        <div class="card" style="width:100%;padding:.85rem;text-align:center;border-color:rgba(14,242,212,.15)">
+          <div style="font-size:1.25rem;margin-bottom:.28rem">👦</div>
+          <div style="color:var(--teal);font-weight:600;font-size:.8rem;margin-bottom:.22rem">Child Reports</div>
+          <div style="color:var(--muted);font-size:.73rem;line-height:1.5">Website, WhatsApp or offline app — anonymously, from any province</div>
+        </div>
+      </div>
+      <div class="arrow-conn f2">→</div>
+      <div class="f3" style="flex:1;display:flex;flex-direction:column;align-items:center">
+        <div class="node" style="background:rgba(181,108,255,.1);border:2px solid rgba(181,108,255,.4);color:var(--purple)">2</div>
+        <div style="width:1.5px;height:20px;background:linear-gradient(rgba(181,108,255,.4),transparent);margin:.25rem 0"></div>
+        <div class="card p" style="width:100%;padding:.85rem;text-align:center;border-color:rgba(181,108,255,.15)">
+          <div style="font-size:1.25rem;margin-bottom:.28rem">🗄️</div>
+          <div style="color:var(--purple);font-weight:600;font-size:.8rem;margin-bottom:.22rem">Collected & Tagged</div>
+          <div style="color:var(--muted);font-size:.73rem;line-height:1.5">Province, theme, age group — automatically structured into evidence database</div>
+        </div>
+      </div>
+      <div class="arrow-conn f3">→</div>
+      <div class="f4" style="flex:1;display:flex;flex-direction:column;align-items:center">
+        <div class="node" style="background:rgba(14,242,212,.08);border:2px solid rgba(14,242,212,.35);color:var(--teal)">3</div>
+        <div style="width:1.5px;height:20px;background:linear-gradient(rgba(14,242,212,.35),transparent);margin:.25rem 0"></div>
+        <div class="card" style="width:100%;padding:.85rem;text-align:center">
+          <div style="font-size:1.25rem;margin-bottom:.28rem">📊</div>
+          <div style="color:#fff;font-weight:600;font-size:.8rem;margin-bottom:.22rem">Data Analysed</div>
+          <div style="color:var(--muted);font-size:.73rem;line-height:1.5">Patterns, trends, provincial hotspots — ready to become evidence in reports</div>
+        </div>
+      </div>
+      <div class="arrow-conn f4">→</div>
+      <div class="f5" style="flex:1;display:flex;flex-direction:column;align-items:center">
+        <div class="node" style="background:rgba(245,166,35,.1);border:2px solid rgba(245,166,35,.4);color:var(--gold)">4</div>
+        <div style="width:1.5px;height:20px;background:linear-gradient(rgba(245,166,35,.4),transparent);margin:.25rem 0"></div>
+        <div class="card g" style="width:100%;padding:.85rem;text-align:center;border-color:rgba(245,166,35,.15)">
+          <div style="font-size:1.25rem;margin-bottom:.28rem">🏢</div>
+          <div style="color:var(--gold);font-weight:600;font-size:.8rem;margin-bottom:.22rem">CSO Compiles</div>
+          <div style="color:var(--muted);font-size:.73rem;line-height:1.5">CWIN & CSO partners build shadow report with children's direct testimonies</div>
+        </div>
+      </div>
+      <div class="arrow-conn f5">→</div>
+      <div class="f6" style="flex:1;display:flex;flex-direction:column;align-items:center">
+        <div class="node" style="background:rgba(255,99,71,.1);border:2px solid rgba(255,99,71,.4);color:var(--coral)">5</div>
+        <div style="width:1.5px;height:20px;background:linear-gradient(rgba(255,99,71,.4),transparent);margin:.25rem 0"></div>
+        <div class="card c" style="width:100%;padding:.85rem;text-align:center;border-color:rgba(255,99,71,.15)">
+          <div style="font-size:1.25rem;margin-bottom:.28rem">🏛️</div>
+          <div style="color:var(--coral);font-weight:600;font-size:.8rem;margin-bottom:.22rem">Govt Receives</div>
+          <div style="color:var(--muted);font-size:.73rem;line-height:1.5">NHRC & MoWCSC receive formal child-led recommendations</div>
+        </div>
+      </div>
+      <div class="arrow-conn f6">→</div>
+      <div class="f7" style="flex:1;display:flex;flex-direction:column;align-items:center">
+        <div class="node" style="background:rgba(79,158,255,.1);border:2px solid rgba(79,158,255,.4);color:var(--blue)">6</div>
+        <div style="width:1.5px;height:20px;background:linear-gradient(rgba(79,158,255,.4),transparent);margin:.25rem 0"></div>
+        <div class="card b" style="width:100%;padding:.85rem;text-align:center;border-color:rgba(79,158,255,.15)">
+          <div style="font-size:1.25rem;margin-bottom:.28rem">🌍</div>
+          <div style="color:var(--blue);font-weight:600;font-size:.8rem;margin-bottom:.22rem">UPR / CRC</div>
+          <div style="color:var(--muted);font-size:.73rem;line-height:1.5">Children's voices in Nepal's reports to Geneva — every year, getting stronger</div>
+        </div>
+      </div>
+    </div>
+    <div class="f7" style="margin-top:1.1rem">
+      <div class="qbar" style="font-size:.88rem">"The data this platform collects this year becomes the evidence base for next year's report. And the year after. Children's voices don't just participate once — they build a permanent, growing record of Nepal's child rights reality."</div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S8 — PROJECTED IMPACT ══════════ -->
+<div class="slide corners" id="s8">
+  <div class="orb" style="width:800px;height:800px;background:radial-gradient(circle,rgba(14,242,212,.05),transparent 65%);top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5;text-align:center">
+    <div class="chip f0">08 · PROJECTED IMPACT — IF WE BUILD THIS</div>
+    <h2 class="hero f1" style="font-size:clamp(2.5rem,5vw,4.2rem);margin-bottom:.3rem">What Becomes Possible</h2>
+    <p class="f2" style="color:var(--muted);max-width:560px;margin:0 auto 2.4rem;line-height:1.7">For children, civil society, and government — across all of Nepal</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem;margin-bottom:1.6rem">
+      <div class="card" style="text-align:center;padding:1.7rem 1.1rem;position:relative">
+        <div style="position:relative;display:inline-block;margin-bottom:.45rem">
+          <div class="pr"></div><div class="pr pr2"></div>
+          <span class="bstat cu0" style="font-size:4rem">30+</span>
+        </div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.25rem;font-size:.88rem">Stakeholders Aligned</div>
+        <div style="color:var(--muted);font-size:.8rem;line-height:1.5">Govt, CSOs & children all connected through one platform</div>
+      </div>
+      <div class="card" style="text-align:center;padding:1.7rem 1.1rem;position:relative">
+        <div style="position:relative;display:inline-block;margin-bottom:.45rem">
+          <div class="pr" style="border-color:var(--gold)"></div><div class="pr pr2" style="border-color:var(--gold)"></div>
+          <span class="bstat g cu1" style="font-size:4rem">100%</span>
+        </div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.25rem;font-size:.88rem">Anonymous & Safe</div>
+        <div style="color:var(--muted);font-size:.8rem;line-height:1.5">Every report protected — children share without fear</div>
+      </div>
+      <div class="card" style="text-align:center;padding:1.7rem 1.1rem;position:relative">
+        <div style="position:relative;display:inline-block;margin-bottom:.45rem">
+          <div class="pr" style="border-color:var(--coral)"></div><div class="pr pr2" style="border-color:var(--coral)"></div>
+          <span class="bstat c cu2" style="font-size:4rem">All 7</span>
+        </div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.25rem;font-size:.88rem">Provinces Covered</div>
+        <div style="color:var(--muted);font-size:.8rem;line-height:1.5">Terai to Himalayas — every child in Nepal reachable</div>
+      </div>
+      <div class="card" style="text-align:center;padding:1.7rem 1.1rem;position:relative">
+        <div style="position:relative;display:inline-block;margin-bottom:.45rem">
+          <div class="pr" style="border-color:var(--purple)"></div><div class="pr pr2" style="border-color:var(--purple)"></div>
+          <span class="bstat p cu3" style="font-size:4rem">365</span>
+        </div>
+        <div style="color:#fff;font-weight:600;margin-bottom:.25rem;font-size:.88rem">Days of Data</div>
+        <div style="color:var(--muted);font-size:.8rem;line-height:1.5">Year-round collection fuels stronger reports every cycle</div>
+      </div>
+    </div>
+    <div class="f3" style="display:flex;gap:1.1rem;justify-content:center;flex-wrap:wrap">
+      <span style="color:var(--muted);font-size:.86rem;display:flex;align-items:center;gap:.4rem"><span style="color:var(--teal)">✓</span>OCSE reports reach authorities instantly</span>
+      <span style="color:var(--muted);font-size:.86rem;display:flex;align-items:center;gap:.4rem"><span style="color:var(--teal)">✓</span>Children's inputs enter UPR annually</span>
+      <span style="color:var(--muted);font-size:.86rem;display:flex;align-items:center;gap:.4rem"><span style="color:var(--teal)">✓</span>Evidence-based CRC shadow reports</span>
+      <span style="color:var(--muted);font-size:.86rem;display:flex;align-items:center;gap:.4rem"><span style="color:var(--teal)">✓</span>Year-on-year trend data for government</span>
+      <span style="color:var(--muted);font-size:.86rem;display:flex;align-items:center;gap:.4rem"><span style="color:var(--teal)">✓</span>Children's own voices in Geneva submissions</span>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S9 — THE ASK ══════════ -->
+<div class="slide corners" id="s9">
+  <div class="orb" style="width:700px;height:700px;background:radial-gradient(circle,rgba(245,166,35,.07),transparent 65%);top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-5s"></div>
+  <div class="grid"></div>
+  <div class="w" style="z-index:5">
+    <div class="chip gold f0">09 · OUR ASK TO GOVERNMENT</div>
+    <h2 class="hero f1" style="font-size:clamp(2.5rem,5vw,4rem);margin-bottom:.3rem">A Commitment From<br><span style="color:var(--gold)">Stakeholders Today</span></h2>
+    <div class="card g f2" style="border-color:rgba(245,166,35,.18);background:rgba(245,166,35,.03);padding:1.35rem;margin-bottom:1.3rem">
+      <p style="font-size:1.03rem;color:var(--off);line-height:1.8;font-style:italic">We ask <strong style="color:var(--gold);font-style:normal">MoWCSC, NHRC, NCRC & the Office of the Prime Minister</strong> to commit to building and piloting a digital child reporting platform in coordination with CWIN-Nepal and Terre des Hommes — deployed <strong style="color:var(--gold);font-style:normal">nationally across all of Nepal</strong>, starting with a child-safe website and WhatsApp bot, scalable to all 7 provinces within 12 months.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+      <div class="card g f3" style="border-color:rgba(245,166,35,.15)">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);letter-spacing:.05em;margin-bottom:.35rem">BUILD</div>
+        <div style="color:#fff;font-weight:600;font-size:.88rem;margin-bottom:.28rem">Fund the platform — 6 months</div>
+        <div style="color:var(--muted);font-size:.82rem;line-height:1.6">Commit resources to build the national website + WhatsApp bot. CWIN and partners lead implementation.</div>
+      </div>
+      <div class="card g f4" style="border-color:rgba(245,166,35,.15)">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);letter-spacing:.05em;margin-bottom:.35rem">INTEGRATE</div>
+        <div style="color:#fff;font-weight:600;font-size:.88rem;margin-bottom:.28rem">Connect to formal systems</div>
+        <div style="color:var(--muted);font-size:.82rem;line-height:1.6">Link NHRC & MoWCSC pipelines — so children's data automatically feeds into official UPR and CRC reporting cycles.</div>
+      </div>
+      <div class="card g f5" style="border-color:rgba(245,166,35,.15)">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);letter-spacing:.05em;margin-bottom:.35rem">COMMIT</div>
+        <div style="color:#fff;font-weight:600;font-size:.88rem;margin-bottom:.28rem">Use the data — every year</div>
+        <div style="color:var(--muted);font-size:.82rem;line-height:1.6">Formally commit to incorporating children's platform-collected evidence in Nepal's national human rights reporting — not just this year, but every year.</div>
+      </div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+<!-- ══════════ S10 — PRESENTER INTRO (LAST) ══════════ -->
+<div class="slide corners" id="s10">
+  <div class="orb" style="width:600px;height:600px;background:radial-gradient(circle,rgba(14,242,212,.09),transparent 70%);top:50%;left:22%;transform:translate(-50%,-50%)"></div>
+  <div class="orb" style="width:380px;height:380px;background:radial-gradient(circle,rgba(245,166,35,.06),transparent 70%);top:25%;right:5%;animation-delay:-4s"></div>
+  <div class="grid"></div>
+  <div class="scan"></div>
+  <div style="z-index:5;text-align:center;max-width:700px;padding:0 2rem">
+    <div class="chip f0">10 · PRESENTED BY</div>
+    <div class="f1" style="position:relative;width:115px;height:115px;border-radius:50%;
+      background:rgba(14,242,212,.08);border:2px solid rgba(14,242,212,.25);
+      display:flex;align-items:center;justify-content:center;
+      margin:0 auto 1.3rem;overflow:hidden">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='58' fill='%23020c18'/%3E%3Cpath d='M60 36c12.15 0 22 9.85 22 22s-9.85 22-22 22-22-9.85-22-22 9.85-22 22-22zm-28 52c0-15.46 12.54-28 28-28s28 12.54 28 28v8H32v-8z' fill='%23fff' opacity='.92'/%3E%3C/svg%3E" alt="Presenter portrait" style="width:84px;height:84px;display:block;border-radius:50%;" />
+      <div class="pr"></div><div class="pr pr2"></div>
+    </div>
+    <h2 class="hero f2 glitch" style="font-size:clamp(3rem,7vw,5.5rem);line-height:.9;margin-bottom:.3rem">DIKSHYANT<br>RANABHAT</h2>
+    <div class="f3 mono" style="color:var(--teal);font-size:.82rem;letter-spacing:.1em;margin-bottom:.5rem">MAHANAGAR BAAL MANCH · POKHARA</div>
+    <div class="f4" style="display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.1rem">
+      <span class="badge bt">CWIN-Nepal</span>
+      <span class="badge bt">SCROL 2.0</span>
+      <span class="badge bg">Terre des Hommes Netherlands</span>
+      <span class="badge bp">Gandaki Province</span>
+      <span class="badge bw">Child Club Member</span>
+    </div>
+    <div class="gline f4"></div>
+    <div class="f5" style="color:var(--muted);font-size:.9rem;line-height:1.8">
+      Presented at: <span style="color:#fff;font-weight:500">Enable Children to Participate in Human Rights Monitoring Mechanisms</span><br>
+      <span class="mono" style="font-size:.67rem;color:rgba(255,255,255,.14);letter-spacing:.1em">UPR & CRC CONCLUDING OBSERVATIONS · JUNE 2026</span>
+    </div>
+    <div class="f6" style="margin-top:1.3rem;font-family:'Bebas Neue',sans-serif;font-size:1.5rem;
+      color:var(--teal);letter-spacing:.05em;animation:neonP 3s ease-in-out infinite">
+      "EVERY CHILD'S VOICE DESERVES TO REACH GENEVA."
+    </div>
+  </div>
+  <div class="fb"></div>
+</div>
+
+</div><!-- /deck -->
+
+<script>
+const c1=document.getElementById('c1'),cx1=c1.getContext('2d');
+const c2=document.getElementById('c2'),cx2=c2.getContext('2d');
+let W,H;
+function rsz(){W=c1.width=c2.width=window.innerWidth;H=c1.height=c2.height=window.innerHeight}
+rsz();window.addEventListener('resize',rsz);
+
+class P{
+  constructor(){this.r()}
+  r(){
+    this.x=Math.random()*W;this.y=Math.random()*H;
+    this.vx=(Math.random()-.5)*.22;this.vy=(Math.random()-.5)*.22;
+    this.s=Math.random()*1.7+.3;this.a=Math.random();
+    this.ma=Math.random()*.45+.1;
+    this.c=Math.random()>.65?[245,166,35]:(Math.random()>.5?[14,242,212]:[181,108,255]);
+  }
+  tick(){
+    this.x+=this.vx;this.y+=this.vy;this.a-=.0016;
+    if(this.a<=0||this.x<-10||this.x>W+10||this.y<-10||this.y>H+10)this.r();
+  }
+  draw(){
+    cx1.save();cx1.globalAlpha=Math.min(this.a,this.ma);
+    cx1.fillStyle=`rgb(${this.c})`;
+    cx1.beginPath();cx1.arc(this.x,this.y,this.s,0,Math.PI*2);cx1.fill();
+    cx1.restore();
+  }
+}
+const pts=[];for(let i=0;i<110;i++)pts.push(new P());
+
+const stars=[];
+function mkStar(){
+  if(Math.random()>.65)stars.push({
+    x:Math.random()*W,y:0,vx:(Math.random()-.5)*2,
+    vy:Math.random()*5+3,l:Math.random()*110+50,a:1
+  });
+}
+setInterval(mkStar,2800);
+
+let mx=W/2,my=H/2;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+
+function frame(){
+  cx1.clearRect(0,0,W,H);
+  for(let i=0;i<pts.length;i++){
+    for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<125){
+        cx1.save();cx1.globalAlpha=(1-d/125)*0.05;
+        cx1.strokeStyle='rgba(14,242,212,1)';cx1.lineWidth=.55;
+        cx1.beginPath();cx1.moveTo(pts[i].x,pts[i].y);cx1.lineTo(pts[j].x,pts[j].y);cx1.stroke();
+        cx1.restore();
+      }
+    }
+  }
+  pts.forEach(p=>{
+    const dx=p.x-mx,dy=p.y-my,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<130){p.vx+=dx/d*.035;p.vy+=dy/d*.035}
+    p.vx*=.992;p.vy*=.992;
+    p.tick();p.draw();
+  });
+  cx2.clearRect(0,0,W,H);
+  for(let i=stars.length-1;i>=0;i--){
+    const s=stars[i];
+    s.x+=s.vx;s.y+=s.vy;s.a-=.016;
+    cx2.save();cx2.globalAlpha=s.a*.65;
+    const g=cx2.createLinearGradient(s.x,s.y,s.x-s.vx*(s.l/Math.abs(s.vy)),s.y-s.l);
+    g.addColorStop(0,'rgba(14,242,212,1)');g.addColorStop(1,'rgba(14,242,212,0)');
+    cx2.strokeStyle=g;cx2.lineWidth=1.5;cx2.lineCap='round';
+    cx2.beginPath();cx2.moveTo(s.x,s.y);cx2.lineTo(s.x-s.vx*(s.l/Math.abs(s.vy)),s.y-s.l);cx2.stroke();
+    cx2.restore();
+    if(s.a<=0||s.y>H)stars.splice(i,1);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+
+const cur=document.getElementById('cur'),ring=document.getElementById('cur-ring');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';
+  setTimeout(()=>{ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px'},88);
+});
+document.addEventListener('mousedown',()=>{
+  cur.style.width='18px';cur.style.height='18px';cur.style.borderRadius='4px';
+  ring.style.transform='translate(-50%,-50%) scale(.55)';
+});
+document.addEventListener('mouseup',()=>{
+  cur.style.width='10px';cur.style.height='10px';cur.style.borderRadius='50%';
+  ring.style.transform='translate(-50%,-50%) scale(1)';
+});
+
+const slides=[...document.querySelectorAll('.slide')];
+const N=slides.length;
+let cur2=0,busy=false;
+const dotsEl=document.getElementById('dots');
+const sc=document.getElementById('sc');
+const prog=document.getElementById('prog');
+
+for(let i=0;i<N;i++){
+  const d=document.createElement('button');
+  d.className='dot'+(i===0?' on':'');
+  d.setAttribute('aria-label','Slide '+(i+1));
+  d.addEventListener('click',()=>go(i));
+  dotsEl.appendChild(d);
+}
+function pad(n){return String(n).padStart(2,'0')}
+function ui(){
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===cur2));
+  sc.textContent=pad(cur2+1)+' / '+pad(N);
+  prog.style.width=((cur2+1)/N*100)+'%';
+}
+function go(n){
+  if(busy||n===cur2||n<0||n>=N)return;
+  busy=true;
+  const prev=slides[cur2],next=slides[n];
+  prev.classList.add('s-exit');
+  setTimeout(()=>{
+    prev.classList.remove('active','s-exit');
+    next.classList.add('active','s-enter');
+    cur2=n;ui();
+    setTimeout(()=>{next.classList.remove('s-enter');busy=false},750);
+  },380);
+}
+document.getElementById('next').addEventListener('click',()=>go(cur2+1));
+document.getElementById('prev').addEventListener('click',()=>go(cur2-1));
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' '].includes(e.key)){e.preventDefault();go(cur2+1)}
+  if(['ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();go(cur2-1)}
+  if(e.key==='Home')go(0);if(e.key==='End')go(N-1);
+});
+let tx0=0;
+document.addEventListener('touchstart',e=>{tx0=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx0;
+  if(Math.abs(dx)>50)go(dx<0?cur2+1:cur2-1);
+});
+let wt=0;
+document.addEventListener('wheel',e=>{
+  const now=Date.now();if(now-wt<800)return;wt=now;
+  go(e.deltaY>0?cur2+1:cur2-1);
+});
+ui();
+</script>
+</body>
+</html>
